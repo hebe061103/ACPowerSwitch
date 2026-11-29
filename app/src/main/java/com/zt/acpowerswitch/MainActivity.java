@@ -218,6 +218,7 @@ public class MainActivity extends AppCompatActivity{
     private final float invSelfConsumption = 30f;
     private boolean moduleInitialized;
     private Thread dataFetchThread;
+    private Double lat,lng;
     private void resetLastValues() {
         last_AcVoltage = null;
         last_ac_current = null;
@@ -437,6 +438,10 @@ public class MainActivity extends AppCompatActivity{
         moduleInitialized = true;
         Thread_Run = false;
         isExit = false;
+        String t_lat = readDate(this, "lat");
+        String t_lng = readDate(this, "lng");
+        lat = t_lat != null && !t_lat.isEmpty() ? Double.parseDouble(t_lat) : 39.91667;
+        lng = t_lng != null && !t_lng.isEmpty() ? Double.parseDouble(t_lng) : 116.41667;
         Calendar calendar = Calendar.getInstance();
         year = calendar.get(Calendar.YEAR);       // 年
         month = calendar.get(Calendar.MONTH) + 1; // 月 (注意要+1)
@@ -644,7 +649,7 @@ public class MainActivity extends AppCompatActivity{
         if (Thread_Run) return;
         Thread_Run = true;
         about.log(TAG, "开始调用数据刷新线程");
-        mData_pro_thread(); // 启动数据更新线程
+        dataProThread(); // 启动数据更新线程
         new Thread(() -> {
             while (uiData == null || uiData.isEmpty()) {
                 try { Thread.sleep(500); } catch (InterruptedException e) { break; }
@@ -677,7 +682,7 @@ public class MainActivity extends AppCompatActivity{
         }
     }
     @SuppressLint("DefaultLocale")
-    private void mData_pro_thread() {
+    private void dataProThread() {
         dataFetchThread = new Thread(() -> {
             while (!isExit) {
                 boolean skipped = false;
@@ -1043,6 +1048,9 @@ public class MainActivity extends AppCompatActivity{
                 } else {
                     try { Thread.sleep(100); } catch (InterruptedException e) { break; }
                 }
+                if (getTopActivity().toString().equals(top_m) && checkScreenStatus()) {
+                    runOnUiThread(this::updateWeather);
+                }
             }
         });
         dataFetchThread.start();
@@ -1311,9 +1319,6 @@ public class MainActivity extends AppCompatActivity{
                     if (!_min_bat_list.isEmpty() && getTopActivity().toString().equals(top_m) && checkScreenStatus()) {
                         cardFluidView.updateConfig(bat_energy_ball, fluidColor, chargeCurrent, dischargeCurrent, max_chargerCurrent);
                     }
-                }
-                if (!_min_bat_list.isEmpty() && getTopActivity().toString().equals(top_m) && checkScreenStatus()) {
-                    updateWeather();
                 }
             }
         }
@@ -2003,11 +2008,8 @@ public class MainActivity extends AppCompatActivity{
     @SuppressLint("SetTextI18n")
     public void updateWeather() {
         try {
-            Double lat = Double.parseDouble(readDate(this, "lat"));
-            Double lng = Double.parseDouble(readDate(this, "lng"));
             weatherUpdater.check(false, (data, fromCache) -> {
                 if (data == null) return;
-
                 // 解析日出日落"2026-11-24T06:42" → 6 * 60+42 = 402
                 sunrise = parseTimeToMinute(data.sunrise);
                 sunset = parseTimeToMinute(data.sunset);
@@ -2044,7 +2046,6 @@ public class MainActivity extends AppCompatActivity{
                 });
             },lat,lng);
         } catch (Exception e) {
-            Log.d(TAG,"坐标获取失败");
             e.printStackTrace();
         }
     }

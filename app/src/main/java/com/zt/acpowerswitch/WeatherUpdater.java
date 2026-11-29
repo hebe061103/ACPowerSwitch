@@ -66,7 +66,7 @@ public class WeatherUpdater {
         }
 
         executor.execute(() -> {
-            Log.d(TAG, "使用本地坐标获取天气数据:纬度=" + FIXED_LAT + " 经度=" + FIXED_LNG);
+            Log.d(TAG, "使用坐标获取天气数据:纬度=" + FIXED_LAT + " 经度=" + FIXED_LNG);
             WeatherData data = fetchFromApi();
             if (data != null) {
                 saveCache(data);
